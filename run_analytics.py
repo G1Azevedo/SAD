@@ -2,7 +2,7 @@ import subprocess
 import sys
 import os
 
-def verificar_dependencias():
+def checar_modulos():
     """Verifica se as dependências estão instaladas"""
     try:
         import streamlit
@@ -10,39 +10,39 @@ def verificar_dependencias():
         import plotly
         import numpy
         import openpyxl
-        print("✅ Todas as dependências estão instaladas!")
+        print("✅ Todos os módulos necessários foram carregados com sucesso.")
         return True
     except ImportError as e:
-        print(f"❌ Dependência faltando: {e}")
+        print(f"❌ Módulo ausente: {e}")
         print("Execute: pip install -r requirements.txt")
         return False
 
-def executar_dashboard():
+def iniciar_aplicacao_web():
     """Executa o dashboard Streamlit"""
-    print("🚀 Iniciando Dashboard de Gastos dos Senadores...")
-    print("🌐 O dashboard será aberto no seu navegador em: http://localhost:8501")
-    print("⏹️  Para parar o dashboard, pressione Ctrl+C")
+    print("🚀 Inicializando o Relatório de Transparência...")
+    print("🌐 O relatório será exibido no navegador: http://localhost:8501")
+    print("⏹️  Para encerrar a aplicação, use Ctrl+C")
     
     try:
         subprocess.run([
-            sys.executable, "-m", "streamlit", "run", "dashboard_senadores.py",
+            sys.executable, "-m", "streamlit", "run", "analysis_report.py",
             "--server.port", "8501",
             "--server.headless", "false"
         ])
     except KeyboardInterrupt:
-        print("\n👋 Dashboard finalizado!")
+        print("\n👋 Aplicação encerrada!")
 
-def main():
+def ponto_de_entrada():
     print("=" * 50)
-    print("📊 Dashboard de Gastos dos Senadores")
+    print("📊 Painel de Análise de Despesas Parlamentares")
     print("=" * 50)
     
     # Verificar dependências
-    if not verificar_dependencias():
+    if not checar_modulos():
         return
     
     # Executar dashboard
-    executar_dashboard()
+    iniciar_aplicacao_web()
 
 if __name__ == "__main__":
-    main()
+    ponto_de_entrada()

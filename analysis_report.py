@@ -17,17 +17,17 @@ except:
 
 # Configuração da página
 st.set_page_config(
-    page_title="Dashboard - Gastos dos Senadores",
+    page_title="Relatório - Despesas Parlamentares",
     layout="wide",
     initial_sidebar_state="expanded",
     page_icon="🏛️"
 )
 
-def load_css(file_name):
+def aplicar_estilos(file_name):
     with open(file_name) as f:
         st.markdown(f'<style>{f.read()}</style>', unsafe_allow_html=True)
 
-def criar_card_metrica(label, valor, prefixo=""):
+def gerar_painel_indicador(label, valor, prefixo=""):
     st.markdown(f"""
     <div class="metric-card">
         <div class="metric-label">{label}</div>
@@ -36,7 +36,7 @@ def criar_card_metrica(label, valor, prefixo=""):
     """, unsafe_allow_html=True)
 
 # Tipos de despesas
-TIPOS_DESPESAS = {
+CLASSIFICACOES_GASTOS = {
     'D1': 'Aluguel de imóveis para escritório político',
     'D2': 'Material de consumo para escritório político',
     'D3': 'Consultorias, assessorias e serviços técnicos',
@@ -46,10 +46,10 @@ TIPOS_DESPESAS = {
     'D7': 'Serviços de Segurança Privada'
 }
 
-MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+ROTULOS_MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
 # Cores para os gráficos
-CORES_DESPESAS = {
+ESQUEMA_CORES_GASTOS = {
     'D1': '#FF6B6B',
     'D2': '#4ECDC4', 
     'D3': '#45B7D1',
@@ -60,7 +60,7 @@ CORES_DESPESAS = {
 }
 
 @st.cache_data
-def carregar_dados_senador(caminho_arquivo):
+def carregar_planilhas_parlamentar(caminho_arquivo):
     try:
         if not os.path.exists(caminho_arquivo):
             return {}
@@ -84,20 +84,20 @@ def carregar_dados_senador(caminho_arquivo):
         return {}
 
 @st.cache_data
-def carregar_todos_dados(pasta_dados):
+def carregar_inventario_completo(diretorio_informacoes):
     todos_dados = {}
-    if not os.path.exists(pasta_dados):
+    if not os.path.exists(diretorio_informacoes):
         return {}
-    arquivos_xlsx = [f for f in os.listdir(pasta_dados) if f.endswith('.xlsx')]
+    arquivos_xlsx = [f for f in os.listdir(diretorio_informacoes) if f.endswith('.xlsx')]
     for arquivo in arquivos_xlsx:
         nome_senador = arquivo.replace('.xlsx', '')
-        caminho_completo = os.path.join(pasta_dados, arquivo)
-        dados_senador = carregar_dados_senador(caminho_completo)
+        caminho_completo = os.path.join(diretorio_informacoes, arquivo)
+        dados_senador = carregar_planilhas_parlamentar(caminho_completo)
         if dados_senador:
             todos_dados[nome_senador] = dados_senador
     return todos_dados
 
-def carregar_imagem_senador(nome_senador, pasta_imagens="./imagens_senadores"):
+def buscar_foto_parlamentar(nome_senador, pasta_imagens="./imagens_senadores"):
     """Carrega a imagem do senador se disponível"""
     try:
         # Tentar diferentes formatos de imagem
@@ -110,7 +110,7 @@ def carregar_imagem_senador(nome_senador, pasta_imagens="./imagens_senadores"):
         st.warning(f"Erro ao carregar imagem para {nome_senador}: {e}")
         return None
 
-def formatar_moeda(valor):
+def converter_para_real(valor):
     try:
         if pd.isna(valor) or valor == 0:
             return "R$ 0,00"
@@ -118,7 +118,7 @@ def formatar_moeda(valor):
     except:
         return f"R$ {valor:.2f}"
 
-def calcular_total_gasto_ano(df, tipos_despesas):
+def somar_despesa_anual(df, tipos_despesas):
     """Calcula o total gasto no ano para todas as despesas"""
     total = 0
     for tipo in tipos_despesas:
@@ -126,7 +126,7 @@ def calcular_total_gasto_ano(df, tipos_despesas):
             total += df[tipo].sum()
     return total
 
-def tem_gastos_no_ano(dados_senador, ano, tipos_despesas):
+def existe_gastos_no_periodo(dados_senador, ano, tipos_despesas):
     """Verifica se o senador tem gastos no ano especificado"""
     if ano is None or ano not in dados_senador:
         return False
@@ -143,7 +143,7 @@ def tem_gastos_no_ano(dados_senador, ano, tipos_despesas):
     except Exception:
         return False
 
-def tem_despesa_especifica(dados_senador, ano, tipo_despesa):
+def possui_item_especifico(dados_senador, ano, tipo_despesa):
     """Verifica se o senador tem a despesa específica no ano"""
     if ano is None or ano not in dados_senador:
         return False
@@ -157,7 +157,7 @@ def tem_despesa_especifica(dados_senador, ano, tipo_despesa):
     except Exception:
         return False
 
-def criar_grafico_comparacao_anual(dados_senador, senador_nome, anos_selecionados, tipo_despesa):
+def montar_grafico_comparativo(dados_senador, senador_nome, anos_selecionados, tipo_despesa):
     if len(anos_selecionados) < 2:
         return None
 
@@ -167,7 +167,7 @@ def criar_grafico_comparacao_anual(dados_senador, senador_nome, anos_selecionado
         if ano in dados_senador:
             df = dados_senador[ano]
             if tipo_despesa in df.columns:
-                df['MES_NOME'] = df['MES'].apply(lambda x: MESES[x - 1] if 1 <= x <= 12 else str(x))
+                df['MES_NOME'] = df['MES'].apply(lambda x: ROTULOS_MESES[x - 1] if 1 <= x <= 12 else str(x))
                 valores = df[tipo_despesa]
 
                 fig.add_trace(go.Scatter(
@@ -180,7 +180,7 @@ def criar_grafico_comparacao_anual(dados_senador, senador_nome, anos_selecionado
                 ))
 
     fig.update_layout(
-        title=f"Comparação Anual - {senador_nome}<br>{TIPOS_DESPESAS[tipo_despesa]}",
+        title=f"Comparação Anual - {senador_nome}<br>{CLASSIFICACOES_GASTOS[tipo_despesa]}",
         xaxis_title="Mês",
         yaxis_title="Valor (R$)",
         template="plotly_dark",
@@ -197,25 +197,25 @@ def criar_grafico_comparacao_anual(dados_senador, senador_nome, anos_selecionado
         font=dict(color="#EEEEEE")
     )
 
-    fig.update_xaxes(categoryorder='array', categoryarray=MESES, showgrid=False)
+    fig.update_xaxes(categoryorder='array', categoryarray=ROTULOS_MESES, showgrid=False)
     fig.update_yaxes(showgrid=True, gridcolor='#393E46')
 
     return fig
 
 
-def calcular_ranking_senadores(dados, ano, tipo_ranking="top"):
+def ranquear_parlamentares(dados, ano, tipo_ranking="top"):
     """Calcula ranking dos senadores por gastos totais"""
     ranking = []
     
     for senador, dados_senador in dados.items():
         if ano in dados_senador:
             df = dados_senador[ano]
-            total_gasto = calcular_total_gasto_ano(df, TIPOS_DESPESAS.keys())
+            total_gasto = somar_despesa_anual(df, CLASSIFICACOES_GASTOS.keys())
             if total_gasto > 0:
                 ranking.append({
                     'Senador': senador,
                     'Total_Gasto': total_gasto,
-                    'Total_Formatado': formatar_moeda(total_gasto)
+                    'Total_Formatado': converter_para_real(total_gasto)
                 })
     
     reverse_order = True if tipo_ranking == "top" else False
@@ -223,14 +223,14 @@ def calcular_ranking_senadores(dados, ano, tipo_ranking="top"):
     
     return ranking
 
-def criar_dashboard_ranking(dados, ano, tipo_ranking="top", limite=10):
+def exibir_placar_gastos(dados, ano, tipo_ranking="top", limite=10):
     """Cria dashboard de ranking de senadores"""
-    titulo = "Top Gastadores" if tipo_ranking == "top" else "Economia (Menores Gastos)"
+    titulo = "Ranking dos Maiores Gastos" if tipo_ranking == "top" else "Economia (Menores Despesas Declaradas)"
     
-    ranking = calcular_ranking_senadores(dados, ano, tipo_ranking)
+    ranking = ranquear_parlamentares(dados, ano, tipo_ranking)
     
     if not ranking:
-        st.warning(f"Nenhum dado encontrado para {ano}")
+        st.warning(f"Sem informações encontradas para {ano}")
         return
     
     # Limitar resultados
@@ -246,7 +246,7 @@ def criar_dashboard_ranking(dados, ano, tipo_ranking="top", limite=10):
     df_exibir.index = range(1, len(df_exibir) + 1)
     st.dataframe(df_exibir, use_container_width=True)
 
-def criar_grafico_pizza(df_senador, tipos_despesas):
+def construir_grafico_distribuicao(df_senador, tipos_despesas):
     """Cria gráfico de pizza com distribuição das despesas"""
     dados_pizza = []
     
@@ -277,7 +277,7 @@ def criar_grafico_pizza(df_senador, tipos_despesas):
         labels=[item['Despesa'] for item in dados_pizza],
         values=[item['Valor'] for item in dados_pizza],
         hole=0.3,
-        marker_colors=[CORES_DESPESAS.get(item['Codigo'], '#95a5a6') for item in dados_pizza],
+        marker_colors=[ESQUEMA_CORES_GASTOS.get(item['Codigo'], '#95a5a6') for item in dados_pizza],
         textinfo='label+percent',
         textposition='outside',
         hovertemplate='<b>%{label}</b><br>Valor: R$ %{value:,.2f}<br>Percentual: %{percent}<extra></extra>'
@@ -301,7 +301,7 @@ def criar_grafico_pizza(df_senador, tipos_despesas):
     
     return fig
 
-def criar_grafico_barras_comparativo(dados_senadores, ano, tipos_despesas):
+def gerar_barras_comparativas(dados_senadores, ano, tipos_despesas):
     """Cria gráfico de barras comparativo entre senadores"""
     dados_grafico = []
     
@@ -331,7 +331,7 @@ def criar_grafico_barras_comparativo(dados_senadores, ano, tipos_despesas):
         color='Despesa',
         title=f'Comparação de Despesas entre Senadores - {ano}',
         labels={'Valor': 'Valor (R$)', 'Senador': 'Senadores'},
-        color_discrete_map={desc: CORES_DESPESAS.get(code, '#95a5a6') 
+        color_discrete_map={desc: ESQUEMA_CORES_GASTOS.get(code, '#95a5a6') 
                            for code, desc in tipos_despesas.items()}
     )
     
@@ -355,15 +355,15 @@ def criar_grafico_barras_comparativo(dados_senadores, ano, tipos_despesas):
     
     return fig
 
-def main():
-    st.title("Dashboard de Gastos dos Senadores")
+def executar_relatorio():
+    st.title("Painel de Análise de Despesas Parlamentares")
     st.markdown("---")
 
-    pasta_dados = "./dados_senadores"
-    dados = carregar_todos_dados(pasta_dados)
+    diretorio_informacoes = "./dados_senadores"
+    base_de_dados_bruta = carregar_inventario_completo(diretorio_informacoes)
 
-    if not dados:
-        st.error("Nenhum dado foi carregado. Verifique se a pasta './dados_senadores' existe e contém arquivos .xlsx")
+    if not base_de_dados_bruta:
+        st.error("Sem informações encontradas. Confirme se o diretório './dados_senadores' existe e contém arquivos .xlsx")
         return
 
     st.sidebar.header("Filtros")
@@ -371,12 +371,12 @@ def main():
     # Passo 1: Seleção da Despesa
     tipo_despesa = st.sidebar.selectbox(
         "Selecione o Tipo de Despesa:",
-        options=list(TIPOS_DESPESAS.keys()),
-        format_func=lambda x: TIPOS_DESPESAS[x]
+        options=list(CLASSIFICACOES_GASTOS.keys()),
+        format_func=lambda x: CLASSIFICACOES_GASTOS[x]
     )
 
     # Passo 2: Seleção do Ano - incluir todos os anos disponíveis
-    anos_disponiveis = sorted({ano for senador in dados.values() for ano in senador.keys() if ano is not None})
+    anos_disponiveis = sorted({ano for senador in base_de_dados_bruta.values() for ano in senador.keys() if ano is not None})
     
     if not anos_disponiveis:
         st.error("Nenhum ano disponível encontrado nos dados.")
@@ -386,14 +386,14 @@ def main():
 
     # Passo 3: Filtrar senadores que possuem a despesa específica no ano selecionado
     senadores_disponiveis = []
-    for nome_senador, dados_senador in dados.items():
-        if nome_senador and dados_senador and tem_despesa_especifica(dados_senador, ano_selecionado, tipo_despesa):
+    for nome_senador, dados_senador in base_de_dados_bruta.items():
+        if nome_senador and dados_senador and possui_item_especifico(dados_senador, ano_selecionado, tipo_despesa):
             senadores_disponiveis.append(nome_senador)
     
     senadores_disponiveis = sorted([s for s in senadores_disponiveis if s is not None])
     
     if not senadores_disponiveis:
-        st.error(f"Nenhum senador possui a despesa '{TIPOS_DESPESAS[tipo_despesa]}' no ano {ano_selecionado}")
+        st.error(f"Nenhum senador possui a despesa '{CLASSIFICACOES_GASTOS[tipo_despesa]}' no ano {ano_selecionado}")
         return
 
     senador_selecionado = st.sidebar.selectbox("Selecione o Senador:", senadores_disponiveis)
@@ -404,9 +404,9 @@ def main():
     
     # Obter anos disponíveis para o senador selecionado
     anos_senador = []
-    if senador_selecionado in dados:
-        anos_senador = sorted([ano for ano in dados[senador_selecionado].keys() 
-                              if tem_despesa_especifica(dados[senador_selecionado], ano, tipo_despesa)])
+    if senador_selecionado in base_de_dados_bruta:
+        anos_senador = sorted([ano for ano in base_de_dados_bruta[senador_selecionado].keys() 
+                              if possui_item_especifico(base_de_dados_bruta[senador_selecionado], ano, tipo_despesa)])
     
     if len(anos_senador) > 1:
         anos_comparacao = st.sidebar.multiselect(
@@ -424,44 +424,44 @@ def main():
     
     dashboard_tipo = st.sidebar.selectbox(
         "Selecione o Dashboard:",
-        options=["Nenhum", "Top Gastadores", "Economia (Menores Gastos)"],
+        options=["Nenhum", "Ranking dos Maiores Gastos", "Economia (Menores Despesas Declaradas)"],
         index=0
     )
 
     # Verificar se o senador selecionado tem dados válidos
-    if not senador_selecionado or senador_selecionado not in dados or ano_selecionado not in dados[senador_selecionado]:
+    if not senador_selecionado or senador_selecionado not in base_de_dados_bruta or ano_selecionado not in base_de_dados_bruta[senador_selecionado]:
         st.error("Dados do senador não encontrados para o ano selecionado.")
         return
 
     # Dados do senador selecionado
-    df_senador = dados[senador_selecionado][ano_selecionado]
+    df_senador = base_de_dados_bruta[senador_selecionado][ano_selecionado]
     
     # Verificar se o DataFrame não está vazio
     if df_senador is None or df_senador.empty:
         st.error("Dados do senador estão vazios para o ano selecionado.")
         return
 
-    df_senador['MES_NOME'] = df_senador['MES'].apply(lambda x: MESES[x - 1] if 1 <= x <= 12 else str(x))
+    df_senador['MES_NOME'] = df_senador['MES'].apply(lambda x: ROTULOS_MESES[x - 1] if 1 <= x <= 12 else str(x))
 
     # Exibir dashboard específico se selecionado
-    if dashboard_tipo == "Top Gastadores":
-        st.header("Dashboard - Top Gastadores")
-        criar_dashboard_ranking(dados, ano_selecionado, "top")
+    if dashboard_tipo == "Ranking dos Maiores Gastos":
+        st.header("Dashboard - Ranking dos Maiores Gastos")
+        exibir_placar_gastos(base_de_dados_bruta, ano_selecionado, "top")
         st.markdown("---")
-    elif dashboard_tipo == "Economia (Menores Gastos)":
-        st.header("Dashboard - Economia (Menores Gastos)")
-        criar_dashboard_ranking(dados, ano_selecionado, "economia")
+    elif dashboard_tipo == "Economia (Menores Despesas Declaradas)":
+        st.header("Dashboard - Economia (Menores Despesas Declaradas)")
+        exibir_placar_gastos(base_de_dados_bruta, ano_selecionado, "economia")
         st.markdown("---")
 
     # Carregar CSS
-    load_css("style.css")
+    aplicar_estilos("style.css")
 
     # Header com informações do senador (Hero Section)
     col_header1, col_header2 = st.columns([1, 5])
     
     with col_header1:
         # Tentar carregar e exibir imagem do senador
-        imagem = carregar_imagem_senador(senador_selecionado)
+        imagem = buscar_foto_parlamentar(senador_selecionado)
         if imagem:
             st.image(imagem, width=150, caption=senador_selecionado)
         else:
@@ -472,8 +472,8 @@ def main():
         st.markdown(f"### 📅 Ano de Referência: {ano_selecionado}")
         
         # Calcular total geral de todas as despesas
-        total_geral = calcular_total_gasto_ano(df_senador, TIPOS_DESPESAS.keys())
-        criar_card_metrica("Total Geral do Ano", formatar_moeda(total_geral).replace("R$ ", ""), "R$")
+        total_geral = somar_despesa_anual(df_senador, CLASSIFICACOES_GASTOS.keys())
+        gerar_painel_indicador("Custo Total Anual", converter_para_real(total_geral).replace("R$ ", ""), "R$")
 
     st.markdown("---")
 
@@ -486,7 +486,7 @@ def main():
         col_pizza1, col_pizza2 = st.columns([2, 1])
         
         with col_pizza1:
-            fig_pizza = criar_grafico_pizza(df_senador, TIPOS_DESPESAS)
+            fig_pizza = construir_grafico_distribuicao(df_senador, CLASSIFICACOES_GASTOS)
             if fig_pizza:
                 st.plotly_chart(fig_pizza, use_container_width=True)
             else:
@@ -495,13 +495,13 @@ def main():
         with col_pizza2:
             st.markdown("#### Resumo Detalhado")
             resumo_despesas = []
-            for codigo, descricao in TIPOS_DESPESAS.items():
+            for codigo, descricao in CLASSIFICACOES_GASTOS.items():
                 if codigo in df_senador.columns:
                     total_despesa = df_senador[codigo].sum()
                     if total_despesa > 0:
                         resumo_despesas.append({
                             'Despesa': descricao,
-                            'Total': formatar_moeda(total_despesa),
+                            'Total': converter_para_real(total_despesa),
                             'Valor_Num': total_despesa
                         })
             
@@ -516,18 +516,18 @@ def main():
                 )
 
     with tab2:
-        st.subheader(f"Análise: {TIPOS_DESPESAS[tipo_despesa]}")
+        st.subheader(f"Análise: {CLASSIFICACOES_GASTOS[tipo_despesa]}")
         
         # Métricas da despesa específica
         valores_despesa = df_senador[tipo_despesa] if tipo_despesa in df_senador.columns else pd.Series([0] * len(df_senador))
         
         col1, col2, col3 = st.columns(3)
         with col1:
-            criar_card_metrica("Total da Despesa", formatar_moeda(valores_despesa.sum()).replace("R$ ", ""), "R$")
+            gerar_painel_indicador("Total da Despesa", converter_para_real(valores_despesa.sum()).replace("R$ ", ""), "R$")
         with col2:
-            criar_card_metrica("Média Mensal", formatar_moeda(valores_despesa.mean()).replace("R$ ", ""), "R$")
+            gerar_painel_indicador("Média Mensal", converter_para_real(valores_despesa.mean()).replace("R$ ", ""), "R$")
         with col3:
-            criar_card_metrica("Máximo Mensal", formatar_moeda(valores_despesa.max()).replace("R$ ", ""), "R$")
+            gerar_painel_indicador("Máximo Mensal", converter_para_real(valores_despesa.max()).replace("R$ ", ""), "R$")
 
         st.markdown("<br>", unsafe_allow_html=True)
         
@@ -538,11 +538,11 @@ def main():
             y=valores_despesa,
             mode='lines+markers',
             name=senador_selecionado,
-            line=dict(width=3, color=CORES_DESPESAS.get(tipo_despesa, '#00ADB5')),
+            line=dict(width=3, color=ESQUEMA_CORES_GASTOS.get(tipo_despesa, '#00ADB5')),
             marker=dict(size=8, color='#EEEEEE', line=dict(width=2, color='#00ADB5'))
         ))
         fig_evolucao.update_layout(
-            title=f"Evolução Mensal - {TIPOS_DESPESAS[tipo_despesa]}",
+            title=f"Variação Mensal da Despesa: {CLASSIFICACOES_GASTOS[tipo_despesa]}",
             xaxis_title="Mês",
             yaxis_title="Valor (R$)",
             template="plotly_dark",
@@ -559,8 +559,8 @@ def main():
             st.markdown("---")
             st.subheader("Comparação Histórica")
 
-            fig_comparacao_anual = criar_grafico_comparacao_anual(
-                dados[senador_selecionado],
+            fig_comparacao_anual = montar_grafico_comparativo(
+                base_de_dados_bruta[senador_selecionado],
                 senador_selecionado,
                 anos_comparacao,
                 tipo_despesa
@@ -576,12 +576,12 @@ def main():
                     st.markdown("#### Totais por Ano")
                     dados_totais_anuais = []
                     for ano in sorted(anos_comparacao):
-                        df_ano = dados[senador_selecionado].get(ano, pd.DataFrame())
+                        df_ano = base_de_dados_bruta[senador_selecionado].get(ano, pd.DataFrame())
                         if tipo_despesa in df_ano:
                             total_ano = df_ano[tipo_despesa].sum()
                             dados_totais_anuais.append({
                                 'Ano': ano,
-                                'Total': formatar_moeda(total_ano),
+                                'Total': converter_para_real(total_ano),
                                 'Valor_Num': total_ano
                             })
                     if dados_totais_anuais:
@@ -593,22 +593,22 @@ def main():
 
         # Filtrar apenas senadores que têm a despesa específica no ano selecionado
         senadores_para_comparar = st.multiselect(
-            f"Selecione os Senadores para Comparar (Despesa: {TIPOS_DESPESAS[tipo_despesa]}):",
+            f"Selecione os Senadores para Comparar (Despesa: {CLASSIFICACOES_GASTOS[tipo_despesa]}):",
             options=senadores_disponiveis,
             default=[senador_selecionado] if senador_selecionado in senadores_disponiveis else []
         )
 
         if len(senadores_para_comparar) > 1:
             # Criar dados para comparação
-            dados_selecionados = {s: dados[s] for s in senadores_para_comparar}
+            dados_selecionados = {s: base_de_dados_bruta[s] for s in senadores_para_comparar}
             
             # Gráfico de comparação da despesa específica
             fig_comp = go.Figure()
             dados_comparacao = []
             
             for senador in senadores_para_comparar:
-                df = dados[senador][ano_selecionado]
-                df['MES_NOME'] = df['MES'].apply(lambda x: MESES[x - 1] if 1 <= x <= 12 else str(x))
+                df = base_de_dados_bruta[senador][ano_selecionado]
+                df['MES_NOME'] = df['MES'].apply(lambda x: ROTULOS_MESES[x - 1] if 1 <= x <= 12 else str(x))
                 
                 valores_senador = df[tipo_despesa] if tipo_despesa in df.columns else pd.Series([0] * len(df))
                 
@@ -623,14 +623,14 @@ def main():
                 
                 dados_comparacao.append({
                     'Senador': senador,
-                    'Total': formatar_moeda(valores_senador.sum()),
-                    'Média': formatar_moeda(valores_senador.mean()),
-                    'Máximo': formatar_moeda(valores_senador.max()),
-                    'Mínimo': formatar_moeda(valores_senador.min())
+                    'Total': converter_para_real(valores_senador.sum()),
+                    'Média': converter_para_real(valores_senador.mean()),
+                    'Máximo': converter_para_real(valores_senador.max()),
+                    'Mínimo': converter_para_real(valores_senador.min())
                 })
             
             fig_comp.update_layout(
-                title=f"Comparação: {TIPOS_DESPESAS[tipo_despesa]} - {ano_selecionado}",
+                title=f"Comparação: {CLASSIFICACOES_GASTOS[tipo_despesa]} - {ano_selecionado}",
                 xaxis_title="Mês",
                 yaxis_title="Valor (R$)",
                 template="plotly_dark",
@@ -654,7 +654,7 @@ def main():
             # Gráfico de Barras Comparativo (Todas as Despesas)
             st.markdown("---")
             st.subheader("Comparação Geral de Todas as Despesas")
-            fig_barras = criar_grafico_barras_comparativo(dados_selecionados, ano_selecionado, TIPOS_DESPESAS)
+            fig_barras = gerar_barras_comparativas(dados_selecionados, ano_selecionado, CLASSIFICACOES_GASTOS)
             if fig_barras:
                 st.plotly_chart(fig_barras, use_container_width=True)
         
@@ -662,4 +662,4 @@ def main():
             st.info("Selecione pelo menos 2 senadores para realizar a comparação.")
 
 if __name__ == '__main__':
-    main()
+    executar_relatorio()
