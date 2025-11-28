@@ -1,0 +1,69 @@
+/* Global Styles */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
+/* Custom Card Style for Metrics */
+.metric-card {
+    background-color: #393E46;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    transition: transform 0.2s;
+    border: 1px solid #00ADB5;
+}
+
+.metric-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 12px rgba(0, 173, 181, 0.2);
+}
+
+.metric-label {
+    font-size: 0.9rem;
+    color: #EEEEEE;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.metric-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #00ADB5;
+}
+
+/* Header Styling */
+h1, h2, h3 {
+    color: #EEEEEE !important;
+    font-weight: 700 !important;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 2rem;
+    background: linear-gradient(90deg, #00ADB5, #EEEEEE);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Sidebar Styling */
+[data-testid="stSidebar"] {
+    background-color: #222831;
+    border-right: 1px solid #393E46;
+}
+
+/* Plotly Chart Container */
+.plotly-graph-div {
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* DataFrame Styling */
+[data-testid="stDataFrame"] {
+    border: 1px solid #393E46;
+    border-radius: 10px;
+}
